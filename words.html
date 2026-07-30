@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<title>英単語アプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b1120;
+    --card:#161f32;
+    --card2:#1c2740;
+    --border:#28324a;
+    --text:#f8fafc;
+    --muted:#94a3b8;
+    --green:#22c55e;
+    --green-d:#16a34a;
+    --jp:#34d399;
+    --blue:#3b82f6;
+    --orange:#f59e0b;
+    --red:#ef4444;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    background:var(--bg);color:var(--text);
+    font-family:'Inter',-apple-system,'Hiragino Sans','Yu Gothic UI',sans-serif;
+    overscroll-behavior:none;
+  }
+  #app{
+    min-height:100dvh;
+    display:flex;flex-direction:column;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    max-width:520px;margin:0 auto;
+  }
+  .screen{display:none;flex-direction:column;flex:1;padding:20px 18px 28px;animation:fadein .25s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  h1.title{
+    font-family:'Zen Maru Gothic',sans-serif;font-weight:900;
+    font-size:24px;text-align:center;margin:8px 0 4px;
+    letter-spacing:.02em;
+  }
+  .rule{height:1px;background:var(--border);margin:14px 0 6px;}
+  .sub{text-align:center;color:var(--muted);font-size:12px;margin-bottom:6px;}
+
+  .card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:18px;padding:20px;margin-top:16px;
+  }
+  label.field-label{
+    display:block;font-size:12px;font-weight:700;color:var(--muted);
+    margin:14px 0 6px;
+  }
+  label.field-label:first-child{margin-top:0;}
+  input[type=text],input[type=number]{
+    width:100%;padding:12px 14px;font-size:16px;
+    background:var(--card2);border:1px solid var(--border);
+    border-radius:12px;color:var(--text);text-align:center;
+    outline:none;
+  }
+  input:focus{border-color:var(--blue);}
+
+  .row-check{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;font-size:14px;color:var(--text);}
+  .row-check input{width:20px;height:20px;accent-color:var(--green);}
+
+  button.btn{
+    width:100%;padding:15px;font-size:16px;font-weight:700;
+    border:none;border-radius:14px;color:#fff;margin-top:12px;
+    cursor:pointer;transition:filter .15s, transform .05s;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  button.btn:active{transform:scale(.98);filter:brightness(1.1);}
+  .btn-green{background:var(--green);}
+  .btn-orange{background:var(--orange);}
+  .btn-blue{background:var(--blue);}
+  .btn-red{background:var(--red);}
+  .btn-ghost{background:var(--card2);color:var(--text);border:1px solid var(--border);}
+
+  /* 単語一覧 */
+  .list-wrap{flex:1;overflow-y:auto;margin-top:14px;border:1px solid var(--border);border-radius:14px;background:var(--card);}
+  .word-row{
+    display:flex;align-items:center;gap:10px;padding:12px 14px;
+    border-bottom:1px solid var(--border);font-size:14px;
+  }
+  .word-row:last-child{border-bottom:none;}
+  .word-row:nth-child(even){background:var(--card2);}
+  .word-no{color:var(--muted);font-variant-numeric:tabular-nums;width:44px;flex-shrink:0;}
+  .word-eng{font-weight:700;flex:1;}
+  .word-jp{color:var(--jp);flex:1;text-align:right;}
+  .empty-note{padding:30px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7;}
+
+  /* 学習画面 */
+  .progress-wrap{margin-top:4px;}
+  .progress-label{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;}
+  .progress-bar{height:8px;background:var(--card2);border-radius:6px;overflow:hidden;}
+  .progress-fill{height:100%;width:0%;background:var(--green);transition:width .2s linear;}
+
+  .stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;perspective:900px;}
+  .flash{
+    position:relative;background:var(--card);border:1px solid var(--border);
+    border-radius:22px;min-height:160px;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:20px;transition:transform .35s ease, border-color .35s ease;
+  }
+  .flash .eyebrow{
+    position:absolute;top:12px;left:16px;font-size:10px;font-weight:700;
+    letter-spacing:.12em;color:var(--muted);
+  }
+  .flash-eng{font-family:'Zen Maru Gothic',sans-serif;font-size:26px;font-weight:700;word-break:break-word;}
+  .flash-jp{
+    font-family:'Zen Maru Gothic',sans-serif;font-size:22px;font-weight:700;color:var(--jp);
+    opacity:0;transform:translateY(8px);transition:opacity .35s ease, transform .35s ease;
+  }
+  .flash-jp.show{opacity:1;transform:translateY(0);}
+  .flash.revealed{border-color:var(--jp);}
+
+  .hint{text-align:center;color:var(--muted);font-size:12px;margin-top:14px;}
+  .tap-area{flex:1;}
+
+  #toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+    background:var(--card2);border:1px solid var(--border);color:var(--text);
+    padding:12px 18px;border-radius:12px;font-size:14px;
+    opacity:0;pointer-events:none;transition:all .25s ease;z-index:50;
+    max-width:88%;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ホーム -->
+  <section id="screen-home" class="screen active">
+    <h1 class="title">📘 英単語アプリ</h1>
+    <div class="rule"></div>
+    <div class="card">
+      <label class="field-label">開始番号</label>
+      <input type="number" id="startEntry" value="1001">
+      <label class="field-label">終了番号</label>
+      <input type="number" id="endEntry" value="2300">
+      <label class="field-label">表示時間（秒）</label>
+      <input type="number" id="timeEntry" step="0.1" value="1.0">
+      <label class="row-check">
+        <input type="checkbox" id="shuffleCheck" checked>
+        🔀 シャッフルする
+      </label>
+    </div>
+    <button class="btn btn-green" id="btnStart">▶ スタート</button>
+    <button class="btn btn-orange" id="btnGoList">📖 単語一覧</button>
+    <p class="sub" id="loadStatus" style="margin-top:14px;"></p>
+  </section>
+
+  <!-- 単語一覧 -->
+  <section id="screen-list" class="screen">
+    <h1 class="title">📖 単語一覧</h1>
+    <div class="rule"></div>
+    <button class="btn btn-blue" id="btnGoAdd">＋ 単語追加</button>
+    <div class="list-wrap" id="listWrap"></div>
+    <button class="btn btn-ghost" id="btnExport">⬇ CSVをエクスポート</button>
+    <button class="btn btn-red" id="btnListHome">⬅ ホーム</button>
+  </section>
+
+  <!-- 単語追加 -->
+  <section id="screen-add" class="screen">
+    <h1 class="title">➕ 単語追加</h1>
+    <div class="rule"></div>
+    <div class="card">
+      <label class="field-label">英単語</label>
+      <input type="text" id="addEng" autocomplete="off">
+      <label class="field-label">日本語</label>
+      <input type="text" id="addJp" autocomplete="off">
+    </div>
+    <button class="btn btn-green" id="btnAddSave">💾 保存</button>
+    <button class="btn btn-red" id="btnAddBack">⬅ 戻る</button>
+  </section>
+
+  <!-- 単語編集 -->
+  <section id="screen-edit" class="screen">
+    <h1 class="title" id="editTitle">✏️ 単語編集</h1>
+    <div class="rule"></div>
+    <div class="card">
+      <label class="field-label">英単語</label>
+      <input type="text" id="editEng" autocomplete="off">
+      <label class="field-label">日本語</label>
+      <input type="text" id="editJp" autocomplete="off">
+    </div>
+    <button class="btn btn-green" id="btnEditSave">💾 保存</button>
+    <button class="btn btn-red" id="btnEditBack">⬅ 戻る</button>
+  </section>
+
+  <!-- 学習画面 -->
+  <section id="screen-study" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-label" id="progressLabel">0 / 0</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="stage">
+      <div class="flash" id="flashEng">
+        <span class="eyebrow">ENGLISH</span>
+        <div class="flash-eng" id="engText"></div>
+      </div>
+      <div class="flash" id="flashJp">
+        <span class="eyebrow">日本語</span>
+        <div class="flash-jp" id="jpText"></div>
+      </div>
+    </div>
+    <p class="hint">画面をタップ / Enterキーで先送り</p>
+    <button class="btn btn-red" id="btnStudyHome">⬅ ホーム</button>
+  </section>
+
+</div>
+<div id="toast"></div>
+
+<script>
+const CSV_FILE = "LEAP2000+300.csv";
+const STORAGE_KEY = "wordapp_words_v1";
+
+let words = [];          // {id, eng, jp} 全単語（永続キャッシュ）
+let studyList = [];      // 学習セッション用 [eng, jp]
+let studyIndex = 0;
+let showingJp = false;
+let inputLocked = false;
+let timer = null;
+let DISPLAY_TIME = 1000;
+let JP_TIME = 1000;
+let INTERVAL = 300;
+let currentEditId = null;
+
+const $ = (id) => document.getElementById(id);
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+}
+
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+// ===== CSVパース／シリアライズ =====
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  for (const line of text.split(/\r\n|\n|\r/)){
+    if (!line.trim()) continue;
+    const cols = line.split(",");
+    if (cols.length >= 3){
+      rows.push({ id: parseInt(cols[0], 10), eng: cols[1], jp: cols[2] });
+    }
+  }
+  return rows;
+}
+
+function toCSV(list){
+  return list.map(w => [w.id, w.eng, w.jp].join(",")).join("\r\n") + "\r\n";
+}
+
+// ===== データ読み込み（localStorageを優先、なければCSVを取得） =====
+async function loadWords(){
+  const cached = localStorage.getItem(STORAGE_KEY);
+  if (cached){
+    words = JSON.parse(cached);
+    $("loadStatus").textContent = `${words.length} 件を読み込み済み（保存データ）`;
+    return;
+  }
+  try{
+    const res = await fetch(CSV_FILE);
+    if (!res.ok) throw new Error("fetch failed");
+    const text = await res.text();
+    words = parseCSV(text);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(words));
+    $("loadStatus").textContent = `${words.length} 件を読み込みました`;
+  }catch(e){
+    $("loadStatus").textContent = `⚠ ${CSV_FILE} を読み込めませんでした。同じフォルダに置いてありますか？`;
+  }
+}
+
+function saveWords(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(words));
+}
+
+function addWord(eng, jp){
+  const maxId = words.reduce((m, w) => Math.max(m, w.id), 0);
+  words.push({ id: maxId + 1, eng, jp });
+  saveWords();
+}
+
+function editWord(id, eng, jp){
+  const w = words.find(w => w.id === id);
+  if (w){ w.eng = eng; w.jp = jp; saveWords(); }
+}
+
+async function resetFromCSV(){
+  try{
+    const res = await fetch(CSV_FILE, { cache: "no-store" });
+    const text = await res.text();
+    words = parseCSV(text);
+    saveWords();
+    toast("CSVから再読み込みしました");
+    renderList();
+  }catch(e){
+    toast("読み込みに失敗しました");
+  }
+}
+
+function exportCSV(){
+  const blob = new Blob([toCSV(words)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = CSV_FILE;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast("CSVを書き出しました。GitHubに上書きコミットしてください");
+}
+
+// ===== 単語一覧 =====
+function renderList(){
+  const wrap = $("listWrap");
+  wrap.innerHTML = "";
+  if (words.length === 0){
+    wrap.innerHTML = `<div class="empty-note">単語がまだありません。<br>「＋ 単語追加」から登録してください。</div>`;
+    return;
+  }
+  words.forEach(w => {
+    const row = document.createElement("div");
+    row.className = "word-row";
+    row.innerHTML = `<span class="word-no">${w.id}</span><span class="word-eng">${escapeHtml(w.eng)}</span><span class="word-jp">${escapeHtml(w.jp)}</span>`;
+    row.addEventListener("click", () => openEdit(w.id));
+    wrap.appendChild(row);
+  });
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// ===== 単語追加 =====
+function openAdd(){
+  $("addEng").value = "";
+  $("addJp").value = "";
+  showScreen("screen-add");
+}
+
+// ===== 単語編集 =====
+function openEdit(id){
+  const w = words.find(w => w.id === id);
+  if (!w) return;
+  currentEditId = id;
+  $("editTitle").textContent = `✏️ 単語編集 (No.${id})`;
+  $("editEng").value = w.eng;
+  $("editJp").value = w.jp;
+  showScreen("screen-edit");
+}
+
+// ===== 学習ロジック（元アプリと同じタイミング仕様） =====
+function startStudy(){
+  const start = parseInt($("startEntry").value, 10) - 1;
+  const end = parseInt($("endEntry").value, 10);
+  const sec = parseFloat($("timeEntry").value);
+
+  if (isNaN(start) || isNaN(end) || isNaN(sec)){
+    toast("入力エラー");
+    return;
+  }
+
+  DISPLAY_TIME = Math.round(sec * 1000);
+  JP_TIME = Math.round(sec * 1000);
+  INTERVAL = Math.round(DISPLAY_TIME * 0.3);
+
+  studyList = words.slice(Math.max(start, 0), end).map(w => [w.eng, w.jp]);
+
+  if ($("shuffleCheck").checked){
+    for (let i = studyList.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [studyList[i], studyList[j]] = [studyList[j], studyList[i]];
+    }
+  }
+
+  studyIndex = 0;
+  showScreen("screen-study");
+  $("flashJp").classList.remove("revealed");
+  nextWord();
+}
+
+function nextWord(){
+  if (timer) clearTimeout(timer);
+
+  if (studyIndex >= studyList.length){
+    $("engText").textContent = "🎉 終了！";
+    $("jpText").textContent = "";
+    $("jpText").classList.remove("show");
+    $("flashJp").classList.remove("revealed");
+    $("progressFill").style.width = "100%";
+    return;
+  }
+
+  const [eng, jp] = studyList[studyIndex];
+  $("engText").textContent = eng;
+  $("jpText").textContent = jp;
+  $("jpText").classList.remove("show");
+  $("flashJp").classList.remove("revealed");
+  showingJp = false;
+
+  $("progressLabel").textContent = `${studyIndex + 1} / ${studyList.length}`;
+  $("progressFill").style.width = `${(studyIndex / studyList.length) * 100}%`;
+
+  lockInput();
+  timer = setTimeout(showJp, DISPLAY_TIME);
+}
+
+function showJp(){
+  $("jpText").classList.add("show");
+  $("flashJp").classList.add("revealed");
+  showingJp = true;
+
+  lockInput();
+  timer = setTimeout(autoNext, JP_TIME);
+}
+
+function autoNext(){
+  studyIndex += 1;
+  nextWord();
+}
+
+function lockInput(){
+  inputLocked = true;
+  setTimeout(() => { inputLocked = false; }, INTERVAL);
+}
+
+function advance(){
+  if (inputLocked) return;
+  if (studyIndex >= studyList.length) return;
+
+  if (!showingJp){
+    if (timer) clearTimeout(timer);
+    showJp();
+  } else {
+    if (timer) clearTimeout(timer);
+    studyIndex += 1;
+    nextWord();
+  }
+}
+
+// ===== イベント =====
+$("btnStart").addEventListener("click", startStudy);
+$("btnGoList").addEventListener("click", () => { renderList(); showScreen("screen-list"); });
+$("btnListHome").addEventListener("click", () => showScreen("screen-home"));
+$("btnGoAdd").addEventListener("click", openAdd);
+$("btnAddBack").addEventListener("click", () => { renderList(); showScreen("screen-list"); });
+$("btnEditBack").addEventListener("click", () => { renderList(); showScreen("screen-list"); });
+$("btnStudyHome").addEventListener("click", () => { if (timer) clearTimeout(timer); showScreen("screen-home"); });
+$("btnExport").addEventListener("click", exportCSV);
+
+$("btnAddSave").addEventListener("click", () => {
+  const eng = $("addEng").value.trim();
+  const jp = $("addJp").value.trim();
+  if (!eng || !jp){ toast("入力してください"); return; }
+  addWord(eng, jp);
+  toast("追加しました");
+  renderList();
+  showScreen("screen-list");
+});
+
+$("btnEditSave").addEventListener("click", () => {
+  const eng = $("editEng").value.trim();
+  const jp = $("editJp").value.trim();
+  if (!eng || !jp){ toast("入力してください"); return; }
+  editWord(currentEditId, eng, jp);
+  toast("更新しました");
+  renderList();
+  showScreen("screen-list");
+});
+
+$("screen-study").addEventListener("click", (e) => {
+  if (e.target.closest("#btnStudyHome")) return;
+  advance();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && $("screen-study").classList.contains("active")){
+    advance();
+  }
+});
+
+// 長押しで再読み込み（デバッグ用）: ホーム画面のタイトルを長押し
+let pressTimer = null;
+document.querySelector("#screen-home .title").addEventListener("touchstart", () => {
+  pressTimer = setTimeout(resetFromCSV, 1200);
+});
+["touchend","touchmove"].forEach(ev =>
+  document.querySelector("#screen-home .title").addEventListener(ev, () => clearTimeout(pressTimer))
+);
+
+loadWords();
+</script>
+</body>
+</html>
